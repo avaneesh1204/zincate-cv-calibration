@@ -10,12 +10,14 @@ matplotlib.use("Agg")  # save plots to files instead of opening windows
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 HERE = Path(__file__).parent
 DATA, FIGURES, RESULTS = HERE / "data", HERE / "figures", HERE / "results"
 
 FARADAY = 96485.0   # C per mol of electrons
 H2_MOLAR_MASS = 2.016  # g/mol
+CELL_VOLUME = 0.020  # L of electrolyte in each corrosion test
 
 
 def cathodic_peak(cv):
@@ -132,9 +134,35 @@ def hydrogen_calibration():
     print(f"  slope {fit[0]:.3g} +/- {fit[1]:.1g} per mg, R2 {fit[4]:.4f}, n = {len(steps)}")
 
 
+def dissolution_rates():
+    """How fast zinc oxide leaves the anode under argon, air and oxygen."""
+    trials = pd.read_csv(DATA / "dissolution_trials.csv")
+    # (mA per hour) / (mA per M) gives M per hour. Volume and mass turn that into mol per gram per hour.
+    concentration_rate = trials["peak_slope_mA_per_hr"] / trials["calibration_slope_mA_per_M"]
+    trials["rate_mol_per_g_hr"] = concentration_rate * CELL_VOLUME / trials["anode_mass_g"]
+    groups = trials.groupby("atmosphere", sort=False)["rate_mol_per_g_hr"]
+    summary = groups.agg(["mean", "std"])
+    # One-way ANOVA asks whether the three averages differ by more than the scatter between trials.
+    f_value, p_value = stats.f_oneway(*[values for _, values in groups])
+
+    fig, ax = plt.subplots(figsize=(5, 4), layout="constrained")
+    ax.bar(summary.index, summary["mean"] * 1e4, yerr=summary["std"] * 1e4, color="lightsteelblue", capsize=5, width=0.6)
+    ax.plot(trials["atmosphere"], trials["rate_mol_per_g_hr"] * 1e4, "o", color="tab:blue", ms=5)
+    ax.set(ylabel="Dissolution rate (10$^{-4}$ mol/g/hr)")
+    fig.savefig(FIGURES / "dissolution_rates.png", dpi=200)
+    plt.close(fig)
+
+    trials.to_csv(RESULTS / "dissolution_rates.csv", index=False, float_format="%.4g")
+    print("Dissolution rates (10^-4 mol/g/hr, average and standard deviation of 3 trials)")
+    for name, row in summary.iterrows():
+        print(f"  {name:<7} {row['mean'] * 1e4:.2f} +/- {row['std'] * 1e4:.2f}")
+    print(f"  ANOVA: F {f_value:.2f}, p {p_value:.2f}")
+
+
 if __name__ == "__main__":
     FIGURES.mkdir(exist_ok=True)
     RESULTS.mkdir(exist_ok=True)
     zincate_calibration()
     scan_rate_check()
     hydrogen_calibration()
+    dissolution_rates()
