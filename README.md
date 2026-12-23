@@ -21,7 +21,7 @@ The line doesn't pass through zero, so low concentrations are less certain. At 0
 
 ![CVs at five scan rates and peak height against the square root of scan rate](figures/scan_rate_check.png)
 
-If diffusion alone limits the peak, its height is proportional to the square root of scan rate. The points do fall near a straight line (R² = 0.990). However, the line misses zero by 0.16 mA, and the height grows as scan rate to the power 0.31, where pure diffusion gives 0.50. Something besides diffusion affects the peak. Hydrogen evolution at the same potentials and uncorrected solution resistance are two possible causes, and this data can't separate them. For that reason, a calibration line should only be used at the scan rate it was measured at.
+If diffusion alone limits the peak, its height is proportional to the square root of scan rate. The points do fall near a straight line (R² = 0.990). However, the line misses zero by 0.16 mA. Peak current grows as scan rate to the power 0.31, closer to the 0.50 for diffusion than the 1.0 for a surface process, but below the diffusion value, so diffusion control is not confirmed. Hydrogen evolution at the same potentials and uncorrected solution resistance are two possible causes of the low value, and this data can't separate them. For that reason, a calibration line should only be used at the scan rate it was measured at.
 
 ### Hydrogen calibration
 
